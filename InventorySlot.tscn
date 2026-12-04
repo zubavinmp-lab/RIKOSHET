@@ -1,0 +1,38 @@
+[gd_scene load_steps=2 format=3 uid="uid://cinvslot00001"]
+
+[ext_resource type="Script" path="res://inventory_slot.gd" id="1_script"]
+
+[node name="InventorySlot" type="Panel"]
+custom_minimum_size = Vector2(72, 72)
+offset_right = 72.0
+offset_bottom = 72.0
+script = ExtResource("1_script")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 2.0
+offset_right = 68.0
+offset_bottom = 18.0
+theme_override_font_sizes/font_size = 10
+text = ""
+horizontal_alignment = 1
+
+[node name="Icon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 18.0
+offset_right = 56.0
+offset_bottom = 50.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="."]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 50.0
+offset_right = 70.0
+offset_bottom = 70.0
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 1
+autowrap_mode = 2
