@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" path="res://InventoryUI.tscn" id="5_inventory"]
 [ext_resource type="Texture2D" path="res://weapon_assault.png" id="6_weapon"]
 [ext_resource type="Script" path="res://room.gd" id="7_room"]
-[ext_resource type="Script" path="res://vision_overlay.gd" id="8_vision"]
+[ext_resource type="Script" path="res://vision_system.gd" id="8_vision"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_player"]
 radius = 16.0
@@ -26,8 +26,7 @@ script = ExtResource("7_room")
 [node name="AssaultRiflePickup" parent="Room" instance=ExtResource("4_pickup")]
 position = Vector2(180, -40)
 
-[node name="VisionOverlay" type="Polygon2D" parent="."]
-position = Vector2(640, 360)
+[node name="VisionSystem" type="Node" parent="."]
 script = ExtResource("8_vision")
 
 [node name="Player" type="CharacterBody2D" parent="."]
