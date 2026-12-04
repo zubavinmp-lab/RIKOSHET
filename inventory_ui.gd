@@ -12,6 +12,7 @@ var general_slots: Array[InventorySlot] = []
 
 
 func _ready() -> void:
+	_ensure_toggle_action()
 	panel.visible = false
 	general_slots = [
 		$Panel/Slots/Slot1,
@@ -26,16 +27,22 @@ func _ready() -> void:
 		slot.slot_clicked.connect(_on_slot_clicked)
 
 
+func _ensure_toggle_action() -> void:
+	if InputMap.has_action("toggle_inventory"):
+		return
+	InputMap.add_action("toggle_inventory")
+	var tab := InputEventKey.new()
+	tab.physical_keycode = KEY_TAB
+	InputMap.action_add_event("toggle_inventory", tab)
+	var i_key := InputEventKey.new()
+	i_key.physical_keycode = KEY_I
+	InputMap.action_add_event("toggle_inventory", i_key)
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_inventory") or _is_toggle_key(event):
+	if event.is_action_pressed("toggle_inventory"):
 		toggle()
 		get_viewport().set_input_as_handled()
-
-
-func _is_toggle_key(event: InputEvent) -> bool:
-	if event is InputEventKey and event.pressed and not event.echo:
-		return event.physical_keycode == KEY_TAB or event.physical_keycode == KEY_I
-	return false
 
 
 func is_open() -> bool:

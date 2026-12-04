@@ -4,7 +4,7 @@ extends CharacterBody2D
 
 @export var speed: float = 200.0
 @export_range(30.0, 120.0, 1.0) var vision_angle_degrees: float = 70.0
-@export var vision_length: float = 350.0
+@export var vision_length: float = 1000.0
 @export var bullet_scene: PackedScene
 
 @onready var vision_cone: Polygon2D = $VisionCone
@@ -18,6 +18,7 @@ var _fire_cooldown: float = 0.0
 
 func _ready() -> void:
 	add_to_group("player")
+	z_index = 100
 	_build_vision_cone()
 	held_weapon.visible = false
 	_resolve_inventory_ui()
@@ -61,6 +62,25 @@ func collect_item(item: Dictionary) -> bool:
 	if inventory_ui and inventory_ui.has_method("try_add_item"):
 		return inventory_ui.try_add_item(item)
 	return false
+
+
+func get_vision_half_angle() -> float:
+	return deg_to_rad(vision_angle_degrees * 0.5)
+
+
+func get_vision_length() -> float:
+	return vision_length
+
+
+func is_world_point_visible(point: Vector2) -> bool:
+	var to_point := point - global_position
+	var distance := to_point.length()
+	if distance <= 28.0:
+		return true
+	if distance > vision_length:
+		return false
+	var angle_diff := absf(angle_difference(global_rotation, to_point.angle()))
+	return angle_diff <= get_vision_half_angle()
 
 
 func _on_weapon_equipped(item: Dictionary) -> void:
@@ -109,7 +129,12 @@ func _shoot() -> void:
 	var spawn_pos := muzzle.global_position if muzzle else global_position + dir * 24.0
 	var bullet_speed := float(equipped_weapon.get("bullet_speed", 900.0))
 
-	get_tree().current_scene.add_child(bullet)
+	var bullets_root := get_tree().current_scene.get_node_or_null("Bullets")
+	if bullets_root:
+		bullets_root.add_child(bullet)
+	else:
+		get_tree().current_scene.add_child(bullet)
+
 	if bullet.has_method("setup"):
 		bullet.setup(spawn_pos, dir, bullet_speed)
 	else:
@@ -118,15 +143,17 @@ func _shoot() -> void:
 
 
 func _build_vision_cone() -> void:
-	## Cone opens along local +X, which is the facing axis used by look_at().
-	var half_angle := deg_to_rad(vision_angle_degrees * 0.5)
+	## Keep geometry for debugging/tools, but draw fully transparent.
+	var half_angle := get_vision_half_angle()
 	var points := PackedVector2Array()
 	points.append(Vector2.ZERO)
 
-	const ARC_STEPS := 16
+	const ARC_STEPS := 24
 	for i in range(ARC_STEPS + 1):
 		var t := float(i) / float(ARC_STEPS)
 		var angle := lerpf(-half_angle, half_angle, t)
 		points.append(Vector2(cos(angle), sin(angle)) * vision_length)
 
 	vision_cone.polygon = points
+	vision_cone.color = Color(1, 1, 1, 0)
+	vision_cone.visible = false
