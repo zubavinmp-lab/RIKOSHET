@@ -1,15 +1,32 @@
 extends Area2D
 
 ## World pickup for a weapon. On player contact, adds the item to inventory and removes itself.
+## Hidden when outside the player's vision cone.
 
 @export var weapon_id: String = ItemDB.ASSAULT_RIFLE
 
 @onready var sprite: Sprite2D = $Sprite2D
 
+var _player: Node2D = null
+
 
 func _ready() -> void:
+	add_to_group("weapon_pickup")
 	body_entered.connect(_on_body_entered)
 	_apply_visual()
+	call_deferred("_find_player")
+
+
+func _find_player() -> void:
+	_player = get_tree().get_first_node_in_group("player") as Node2D
+
+
+func _process(_delta: float) -> void:
+	if _player == null or not is_instance_valid(_player):
+		_find_player()
+		return
+	if _player.has_method("is_world_point_visible"):
+		sprite.visible = _player.is_world_point_visible(global_position)
 
 
 func _apply_visual() -> void:

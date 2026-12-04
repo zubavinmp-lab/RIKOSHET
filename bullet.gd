@@ -10,6 +10,7 @@ var _age: float = 0.0
 
 
 func _ready() -> void:
+	z_index = 60
 	body_entered.connect(_on_body_entered)
 	area_entered.connect(_on_area_entered)
 
