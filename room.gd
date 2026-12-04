@@ -69,8 +69,10 @@ func _add_wall(wall_name: String, center: Vector2, size: Vector2) -> void:
 	var body := StaticBody2D.new()
 	body.name = wall_name
 	body.position = center
-	body.collision_layer = 1
+	## Layer 1 = physics, layer 2 = vision blockers (raycast mask).
+	body.collision_layer = 1 | 2
 	body.collision_mask = 1
+	body.add_to_group("vision_blocker")
 
 	var shape := RectangleShape2D.new()
 	shape.size = size
@@ -180,8 +182,9 @@ func _add_house_wall(parent: Node2D, wall_name: String, center: Vector2, size: V
 	var body := StaticBody2D.new()
 	body.name = wall_name
 	body.position = center
-	body.collision_layer = 1
+	body.collision_layer = 1 | 2
 	body.collision_mask = 1
+	body.add_to_group("vision_blocker")
 
 	var shape := RectangleShape2D.new()
 	shape.size = size

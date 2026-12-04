@@ -1,6 +1,6 @@
 extends CharacterBody2D
 
-## Stationary enemy that falls over when hit by a bullet.
+## Stationary enemy. Visibility fades like weapons; dies when shot.
 
 @onready var sprite: CanvasItem = $Sprite2D
 @onready var collision: CollisionShape2D = $CollisionShape2D
@@ -13,7 +13,8 @@ func _ready() -> void:
 	z_index = 40
 	if sprite:
 		sprite.add_to_group("vision_sensitive")
-		sprite.set_meta("silhouette_outside_vision", true)
+		sprite.set_meta("fade_when_unseen", true)
+		sprite.modulate = Color(1, 1, 1, 0)
 
 
 func take_hit(hit_direction: Vector2 = Vector2.RIGHT) -> void:
@@ -27,6 +28,8 @@ func take_hit(hit_direction: Vector2 = Vector2.RIGHT) -> void:
 		collision.set_deferred("disabled", true)
 	if sprite and sprite.is_in_group("vision_sensitive"):
 		sprite.remove_from_group("vision_sensitive")
+		## Keep corpse faintly visible after death.
+		sprite.modulate = Color(0.55, 0.15, 0.15, maxf(sprite.modulate.a, 0.85))
 
 	var fall_sign := 1.0 if hit_direction.x >= 0.0 else -1.0
 	var fall_rotation := global_rotation + fall_sign * (PI * 0.5)
