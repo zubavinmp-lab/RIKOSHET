@@ -1,6 +1,9 @@
 extends CharacterBody2D
 
 ## Top-down player: move, aim, collect weapons, equip from inventory, shoot.
+## Vision cone is blocked by walls on collision layer 2.
+
+const VISION_BLOCKER_MASK := 2
 
 @export var speed: float = 200.0
 @export_range(30.0, 120.0, 1.0) var vision_angle_degrees: float = 70.0
@@ -77,18 +80,56 @@ func is_world_point_visible(point: Vector2) -> bool:
 
 
 func get_vision_factor(point: Vector2) -> float:
-	## 1 = fully lit inside cone, 0 = fully outside. Soft falloff on edges.
+	## 1 = fully lit inside cone with clear LOS, 0 = outside cone or behind a wall.
 	var to_point := point - global_position
 	var distance := to_point.length()
 	if distance <= 28.0:
 		return 1.0
 
-	var dist_factor := 1.0 - smoothstep(vision_length * 0.82, vision_length, distance)
+	var dist_factor := 1.0 - soft_edge_factor(distance, vision_length * 0.82, vision_length)
 	var half_angle := get_vision_half_angle()
 	var angle_diff := absf(angle_difference(global_rotation, to_point.angle()))
 	var soft_edge := deg_to_rad(10.0)
-	var angle_factor := 1.0 - smoothstep(half_angle, half_angle + soft_edge, angle_diff)
-	return clampf(minf(dist_factor, angle_factor), 0.0, 1.0)
+	var angle_factor := 1.0 - soft_edge_factor(angle_diff, half_angle, half_angle + soft_edge)
+	var cone_factor := clampf(minf(dist_factor, angle_factor), 0.0, 1.0)
+	if cone_factor <= 0.001:
+		return 0.0
+
+	if not has_line_of_sight(point):
+		return 0.0
+
+	return cone_factor
+
+
+func soft_edge_factor(value: float, edge_start: float, edge_end: float) -> float:
+	## Same idea as smoothstep, without relying on a global helper name clash.
+	if value <= edge_start:
+		return 0.0
+	if value >= edge_end:
+		return 1.0
+	var t := (value - edge_start) / (edge_end - edge_start)
+	return t * t * (3.0 - 2.0 * t)
+
+
+func has_line_of_sight(point: Vector2) -> bool:
+	## Raycast against vision-blocker layer (walls). Door gaps have no collider.
+	var space := get_world_2d().direct_space_state
+	if space == null:
+		return true
+
+	var query := PhysicsRayQueryParameters2D.create(global_position, point)
+	query.collision_mask = VISION_BLOCKER_MASK
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	query.exclude = [get_rid()]
+
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return true
+
+	## Seeing the wall surface itself still counts as visible.
+	var hit_pos: Vector2 = hit.position
+	return hit_pos.distance_to(point) <= 28.0
 
 
 func _on_weapon_equipped(item: Dictionary) -> void:
@@ -135,7 +176,7 @@ func _shoot() -> void:
 	var bullet := bullet_scene.instantiate()
 	var dir := Vector2.RIGHT.rotated(global_rotation)
 	var spawn_pos := muzzle.global_position if muzzle else global_position + dir * 24.0
-	var bullet_speed := float(equipped_weapon.get("bullet_speed", 900.0))
+	var bullet_speed := float(equipped_weapon.get("bullet_speed", 2200.0))
 
 	var bullets_root := get_tree().current_scene.get_node_or_null("Bullets")
 	if bullets_root:
@@ -151,7 +192,7 @@ func _shoot() -> void:
 
 
 func _build_vision_cone() -> void:
-	## Keep geometry for debugging/tools, but draw fully transparent.
+	## Keep geometry for tools, but draw fully transparent.
 	var half_angle := get_vision_half_angle()
 	var points := PackedVector2Array()
 	points.append(Vector2.ZERO)

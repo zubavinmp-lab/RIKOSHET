@@ -1,6 +1,6 @@
 extends Area2D
 
-## World pickup for a weapon. Outside the cone it stays as a dim silhouette.
+## World pickup. Fades out when outside the cone or behind a wall.
 
 @export var weapon_id: String = ItemDB.ASSAULT_RIFLE
 
@@ -13,7 +13,8 @@ func _ready() -> void:
 	_apply_visual()
 	if sprite:
 		sprite.add_to_group("vision_sensitive")
-		sprite.set_meta("silhouette_outside_vision", true)
+		sprite.set_meta("fade_when_unseen", true)
+		sprite.modulate = Color(1, 1, 1, 0)
 
 
 func _apply_visual() -> void:
