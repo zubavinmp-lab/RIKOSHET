@@ -1,21 +1,39 @@
 extends CharacterBody2D
 
-## Top-down player: WASD/arrows move, mouse aims, vision cone follows facing.
+## Top-down player: move, aim, collect weapons, equip from inventory, shoot.
 
 @export var speed: float = 200.0
 @export_range(30.0, 120.0, 1.0) var vision_angle_degrees: float = 70.0
 @export var vision_length: float = 350.0
+@export var bullet_scene: PackedScene
 
 @onready var vision_cone: Polygon2D = $VisionCone
+@onready var held_weapon: Sprite2D = $HeldWeapon
+@onready var muzzle: Marker2D = $Muzzle
+
+var inventory_ui: Node = null
+var equipped_weapon: Dictionary = {}
+var _fire_cooldown: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group("player")
 	_build_vision_cone()
+	held_weapon.visible = false
+	_resolve_inventory_ui()
 
 
-func _physics_process(_delta: float) -> void:
+func _resolve_inventory_ui() -> void:
+	inventory_ui = get_tree().get_first_node_in_group("inventory_ui")
+	if inventory_ui and inventory_ui.has_signal("weapon_equipped"):
+		if not inventory_ui.weapon_equipped.is_connected(_on_weapon_equipped):
+			inventory_ui.weapon_equipped.connect(_on_weapon_equipped)
+
+
+func _physics_process(delta: float) -> void:
 	_move_from_input()
 	look_at(get_global_mouse_position())
+	_update_shooting(delta)
 
 
 func _move_from_input() -> void:
@@ -35,6 +53,68 @@ func _move_from_input() -> void:
 
 	velocity = direction * speed
 	move_and_slide()
+
+
+func collect_item(item: Dictionary) -> bool:
+	if inventory_ui == null:
+		_resolve_inventory_ui()
+	if inventory_ui and inventory_ui.has_method("try_add_item"):
+		return inventory_ui.try_add_item(item)
+	return false
+
+
+func _on_weapon_equipped(item: Dictionary) -> void:
+	equipped_weapon = item.duplicate(true) if not item.is_empty() else {}
+	_refresh_held_weapon_visual()
+
+
+func _refresh_held_weapon_visual() -> void:
+	if equipped_weapon.is_empty():
+		held_weapon.visible = false
+		held_weapon.texture = null
+		return
+
+	var path: String = equipped_weapon.get("world_sprite_path", "")
+	held_weapon.texture = load(path) as Texture2D if not path.is_empty() else null
+	held_weapon.visible = held_weapon.texture != null
+
+
+func _inventory_blocks_shooting() -> bool:
+	if inventory_ui and inventory_ui.has_method("is_open"):
+		return inventory_ui.is_open()
+	return false
+
+
+func _update_shooting(delta: float) -> void:
+	_fire_cooldown = maxf(0.0, _fire_cooldown - delta)
+	if equipped_weapon.is_empty():
+		return
+	if _inventory_blocks_shooting():
+		return
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		return
+	if _fire_cooldown > 0.0:
+		return
+
+	_shoot()
+	_fire_cooldown = float(equipped_weapon.get("fire_rate", 0.12))
+
+
+func _shoot() -> void:
+	if bullet_scene == null:
+		return
+
+	var bullet := bullet_scene.instantiate()
+	var dir := Vector2.RIGHT.rotated(global_rotation)
+	var spawn_pos := muzzle.global_position if muzzle else global_position + dir * 24.0
+	var bullet_speed := float(equipped_weapon.get("bullet_speed", 900.0))
+
+	get_tree().current_scene.add_child(bullet)
+	if bullet.has_method("setup"):
+		bullet.setup(spawn_pos, dir, bullet_speed)
+	else:
+		bullet.global_position = spawn_pos
+		bullet.rotation = dir.angle()
 
 
 func _build_vision_cone() -> void:

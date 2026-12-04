@@ -1,7 +1,11 @@
-[gd_scene load_steps=4 format=3 uid="uid://bqmainscene001"]
+[gd_scene load_steps=7 format=3 uid="uid://bqmainscene001"]
 
 [ext_resource type="Script" path="res://player.gd" id="1_player"]
 [ext_resource type="Texture2D" path="res://player_sprite.png" id="2_sprite"]
+[ext_resource type="PackedScene" path="res://Bullet.tscn" id="3_bullet"]
+[ext_resource type="PackedScene" path="res://WeaponPickup.tscn" id="4_pickup"]
+[ext_resource type="PackedScene" path="res://InventoryUI.tscn" id="5_inventory"]
+[ext_resource type="Texture2D" path="res://weapon_assault.png" id="6_weapon"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_player"]
 radius = 16.0
@@ -15,7 +19,10 @@ polygon = PackedVector2Array(-3000, -3000, 3000, -3000, 3000, 3000, -3000, 3000)
 
 [node name="Player" type="CharacterBody2D" parent="."]
 position = Vector2(640, 360)
+collision_layer = 1
+collision_mask = 1
 script = ExtResource("1_player")
+bullet_scene = ExtResource("3_bullet")
 
 [node name="VisionCone" type="Polygon2D" parent="Player"]
 z_index = -1
@@ -23,6 +30,14 @@ color = Color(0.35, 0.95, 0.35, 0.3)
 
 [node name="Sprite2D" type="Sprite2D" parent="Player"]
 texture = ExtResource("2_sprite")
+
+[node name="HeldWeapon" type="Sprite2D" parent="Player"]
+visible = false
+position = Vector2(22, 6)
+texture = ExtResource("6_weapon")
+
+[node name="Muzzle" type="Marker2D" parent="Player"]
+position = Vector2(40, 6)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
 shape = SubResource("CircleShape2D_player")
@@ -32,3 +47,8 @@ enabled = true
 zoom = Vector2(0.85, 0.85)
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
+
+[node name="AssaultRiflePickup" parent="." instance=ExtResource("4_pickup")]
+position = Vector2(760, 360)
+
+[node name="InventoryUI" parent="." instance=ExtResource("5_inventory")]

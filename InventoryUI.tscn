@@ -1,0 +1,79 @@
+[gd_scene load_steps=3 format=3 uid="uid://cinvui0000001"]
+
+[ext_resource type="Script" path="res://inventory_ui.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://InventorySlot.tscn" id="2_slot"]
+
+[node name="InventoryUI" type="CanvasLayer" groups=["inventory_ui"]]
+layer = 10
+script = ExtResource("1_script")
+
+[node name="Panel" type="Panel" parent="."]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -160.0
+offset_right = 220.0
+offset_bottom = 160.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Title" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 420.0
+offset_bottom = 36.0
+theme_override_font_sizes/font_size = 18
+text = "Инвентарь  (Tab / I)"
+
+[node name="Hint" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 280.0
+offset_right = 420.0
+offset_bottom = 310.0
+theme_override_font_sizes/font_size = 12
+text = "Клик или drag: экипировать оружие в слот"
+
+[node name="WeaponSlot" parent="Panel" instance=ExtResource("2_slot")]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 56.0
+offset_right = 96.0
+offset_bottom = 128.0
+is_weapon_slot = true
+slot_title = "Оружие"
+
+[node name="SlotsLabel" type="Label" parent="Panel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 148.0
+offset_right = 200.0
+offset_bottom = 172.0
+text = "Предметы"
+
+[node name="Slots" type="HBoxContainer" parent="Panel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 176.0
+offset_right = 416.0
+offset_bottom = 248.0
+theme_override_constants/separation = 8
+
+[node name="Slot1" parent="Panel/Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+
+[node name="Slot2" parent="Panel/Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+
+[node name="Slot3" parent="Panel/Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+
+[node name="Slot4" parent="Panel/Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
+
+[node name="Slot5" parent="Panel/Slots" instance=ExtResource("2_slot")]
+layout_mode = 2
