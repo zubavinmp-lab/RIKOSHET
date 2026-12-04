@@ -12,11 +12,12 @@ func _ready() -> void:
 	_build_floor()
 	_build_walls()
 	_build_props()
+	_build_small_house()
 
 
-func _mark_vision_sensitive(visual: CanvasItem, hide_outside: bool = false) -> void:
+func _mark_vision_sensitive(visual: CanvasItem, _hide_outside: bool = false) -> void:
 	visual.add_to_group("vision_sensitive")
-	visual.set_meta("hide_outside_vision", hide_outside)
+	visual.set_meta("silhouette_outside_vision", false)
 
 
 func _build_floor() -> void:
@@ -116,6 +117,108 @@ func _build_props() -> void:
 	_add_barrel("BarrelA", Vector2(380, -250), 28.0, Color(0.35, 0.38, 0.22))
 	_add_barrel("BarrelB", Vector2(430, -230), 24.0, Color(0.32, 0.34, 0.2))
 	_add_box("Table", Vector2(120, 260), Vector2(160, 60), Color(0.38, 0.25, 0.15))
+
+
+func _build_small_house() -> void:
+	## Small shed in the lower-left of the big room, entrance facing south (open gap).
+	var house := Node2D.new()
+	house.name = "SmallHouse"
+	house.position = Vector2(-480, 160)
+	add_child(house)
+
+	var house_size := Vector2(260, 200)
+	var t := 22.0
+	var half := house_size * 0.5
+	var door_gap := 70.0
+
+	# Interior floor
+	var floor_poly := Polygon2D.new()
+	floor_poly.name = "HouseFloor"
+	floor_poly.z_index = -4
+	floor_poly.color = Color(0.22, 0.18, 0.14, 1)
+	floor_poly.polygon = PackedVector2Array([
+		Vector2(-half.x, -half.y),
+		Vector2(half.x, -half.y),
+		Vector2(half.x, half.y),
+		Vector2(-half.x, half.y),
+	])
+	_mark_vision_sensitive(floor_poly)
+	house.add_child(floor_poly)
+
+	# Top, left, right full walls; bottom wall split around doorway.
+	_add_house_wall(house, "HouseWallTop", Vector2(0.0, -half.y - t * 0.5), Vector2(house_size.x + t * 2.0, t))
+	_add_house_wall(house, "HouseWallLeft", Vector2(-half.x - t * 0.5, 0.0), Vector2(t, house_size.y))
+	_add_house_wall(house, "HouseWallRight", Vector2(half.x + t * 0.5, 0.0), Vector2(t, house_size.y))
+
+	var bottom_piece := (house_size.x - door_gap) * 0.5
+	_add_house_wall(
+		house,
+		"HouseWallBottomLeft",
+		Vector2(-half.x + bottom_piece * 0.5, half.y + t * 0.5),
+		Vector2(bottom_piece, t)
+	)
+	_add_house_wall(
+		house,
+		"HouseWallBottomRight",
+		Vector2(half.x - bottom_piece * 0.5, half.y + t * 0.5),
+		Vector2(bottom_piece, t)
+	)
+
+	# Door frame markers (visual only)
+	_add_box_local(house, "DoorPostL", Vector2(-door_gap * 0.5 - 6.0, half.y + 4.0), Vector2(12, 28), Color(0.2, 0.15, 0.1))
+	_add_box_local(house, "DoorPostR", Vector2(door_gap * 0.5 + 6.0, half.y + 4.0), Vector2(12, 28), Color(0.2, 0.15, 0.1))
+
+	var pickup_scene := load("res://WeaponPickup.tscn") as PackedScene
+	if pickup_scene:
+		var pickup := pickup_scene.instantiate() as Node2D
+		pickup.name = "HouseAssaultRifle"
+		pickup.position = Vector2(0, -20)
+		house.add_child(pickup)
+
+
+func _add_house_wall(parent: Node2D, wall_name: String, center: Vector2, size: Vector2) -> void:
+	var body := StaticBody2D.new()
+	body.name = wall_name
+	body.position = center
+	body.collision_layer = 1
+	body.collision_mask = 1
+
+	var shape := RectangleShape2D.new()
+	shape.size = size
+	var collision := CollisionShape2D.new()
+	collision.shape = shape
+	body.add_child(collision)
+
+	var visual := Polygon2D.new()
+	visual.color = Color(0.42, 0.3, 0.2, 1)
+	var hx := size.x * 0.5
+	var hy := size.y * 0.5
+	visual.polygon = PackedVector2Array([
+		Vector2(-hx, -hy),
+		Vector2(hx, -hy),
+		Vector2(hx, hy),
+		Vector2(-hx, hy),
+	])
+	_mark_vision_sensitive(visual)
+	body.add_child(visual)
+	parent.add_child(body)
+
+
+func _add_box_local(parent: Node2D, prop_name: String, pos: Vector2, size: Vector2, color: Color) -> void:
+	var visual := Polygon2D.new()
+	visual.name = prop_name
+	visual.position = pos
+	visual.color = color
+	var hx := size.x * 0.5
+	var hy := size.y * 0.5
+	visual.polygon = PackedVector2Array([
+		Vector2(-hx, -hy),
+		Vector2(hx, -hy),
+		Vector2(hx, hy),
+		Vector2(-hx, hy),
+	])
+	_mark_vision_sensitive(visual)
+	parent.add_child(visual)
 
 
 func _add_box(prop_name: String, pos: Vector2, size: Vector2, color: Color) -> void:
