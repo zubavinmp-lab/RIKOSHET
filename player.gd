@@ -73,14 +73,22 @@ func get_vision_length() -> float:
 
 
 func is_world_point_visible(point: Vector2) -> bool:
+	return get_vision_factor(point) > 0.55
+
+
+func get_vision_factor(point: Vector2) -> float:
+	## 1 = fully lit inside cone, 0 = fully outside. Soft falloff on edges.
 	var to_point := point - global_position
 	var distance := to_point.length()
 	if distance <= 28.0:
-		return true
-	if distance > vision_length:
-		return false
+		return 1.0
+
+	var dist_factor := 1.0 - smoothstep(vision_length * 0.82, vision_length, distance)
+	var half_angle := get_vision_half_angle()
 	var angle_diff := absf(angle_difference(global_rotation, to_point.angle()))
-	return angle_diff <= get_vision_half_angle()
+	var soft_edge := deg_to_rad(10.0)
+	var angle_factor := 1.0 - smoothstep(half_angle, half_angle + soft_edge, angle_diff)
+	return clampf(minf(dist_factor, angle_factor), 0.0, 1.0)
 
 
 func _on_weapon_equipped(item: Dictionary) -> void:

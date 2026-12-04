@@ -13,7 +13,7 @@ static func make_assault_rifle() -> Dictionary:
 		"icon_path": "res://icon_assault.png",
 		"world_sprite_path": "res://weapon_assault.png",
 		"fire_rate": 0.12,
-		"bullet_speed": 900.0,
+		"bullet_speed": 2200.0,
 	}
 
 
